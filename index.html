@@ -1,0 +1,559 @@
+<!-- (dont touch anyrhing lil bru ) -->
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Roman Empire</title>
+        <style>
+            :root{ --crt-green:#9ee08a; --text:#ffffff; --blue-accent:#00bfff; --red-accent:#e4001c; --border-color:rgba(255,255,255,0.18); }
+            html,body{height:100%;margin:0;background:#040506;color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+            .terminal, .boot, .desktop{position:absolute;inset:0;padding:30px;display:flex;flex-direction:column;opacity:0;transition:opacity .5s ease,transform .45s ease;pointer-events:none}
+            .boot{background:linear-gradient(180deg,#060606,#0b0b0b);color:var(--text)}
+            .terminal.visible, .boot.visible, .desktop.visible{opacity:1;pointer-events:auto;transform:none}
+            .terminal{background:#001100;color:var(--crt-green);font-size:20px;justify-content:center;align-items:flex-start;padding-left:80px}
+            .terminal .lines{display:flex;flex-direction:column;gap:6px}
+            .terminal .line{white-space:pre;line-height:1.2;font-weight:600}
+            .terminal .prompt{color:rgba(158,240,138,0.95)}
+            .press-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;color:rgba(255,255,255,0.25);font-size:13px}
+            #pressHint{opacity:0.0;transition:opacity .28s ease}
+            .boot{align-items:center;justify-content:center;gap:18px;text-align:center}
+            .boot.show{display:flex}
+            .boot.fade-out{opacity:0;transform:scale(.98)}
+            .boot .icon{width:120px;height:120px;background:#070;display:inline-flex;align-items:center;justify-content:center;border-radius:16px}
+            .boot .icon img{width:84px;height:84px}
+            .boot .label{font-size:14px;color:rgba(255,255,255,0.85)}
+            .boot .sub{font-size:12px;color:rgba(255,255,255,0.6);margin-top:6px}
+            .progress-track{width:360px;height:8px;background:rgba(255,255,255,0.06);border-radius:999px;overflow:hidden}
+            .progress-bar{height:100%;width:0;background:linear-gradient(90deg,#77ff99,#a0ffcc);transition:width .2s linear}
+            .brand{position:absolute;right:18px;bottom:12px;font-size:12px;color:rgba(255,255,255,0.3)}
+            .desktop{background-image:linear-gradient(180deg,rgba(0,0,0,0.25),rgba(0,0,0,0.35)), url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=60');background-size:cover;background-position:center;padding:18px}
+            .desktop.show{display:block}
+            .desktop.visible{opacity:1;transform:translateY(0)}
+            .dock{display:flex;gap:18px}
+            .folder{width:72px;text-align:center;cursor:pointer}
+            .folder .ico{width:56px;height:56px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.5);background:transparent}
+            .folder .ico svg{width:56px;height:56px;display:block}
+            .folder .label{font-size:12px;color:rgba(255,255,255,0.9);margin-top:6px}
+            .win{position:absolute;width:520px;height:360px;background:linear-gradient(180deg,#0b0b0b,#060606);color:#ffffff;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.04)}
+            .win .title{background:rgba(0,0,0,0.32);color:rgba(255,255,255,0.95);padding:10px 14px;cursor:grab;user-select:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,0.04);box-shadow:0 1px 0 rgba(0,0,0,0.06) inset;display:flex;align-items:center;justify-content:space-between}
+            .win .title .win-title-text{font-family:monospace;font-size:18px;opacity:0.95}
+            .win .title .title-controls{display:inline-flex;gap:8px;align-items:center}
+            .title-controls button{background:transparent;border:0;color:rgba(255,255,255,0.95);padding:6px;border-radius:6px;cursor:pointer}
+            .title-controls button:hover{background:rgba(255,255,255,0.04)}
+            .ribbon{display:flex;gap:8px;padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg,#0f0f0f,#0b0b0b);align-items:center}
+            .ribbon button{padding:6px 8px;border-radius:4px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#fff;cursor:pointer}
+            .win .content{flex:1;padding:12px;background:transparent;font-family: 'Times New Roman', Times, serif;color:#ffffff;display:flex;flex-direction:column}
+            .win .doc{width:100%;height:100%;background:linear-gradient(180deg,#0b0b0b,#080808);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02);padding:20px;border-radius:4px;overflow:auto}
+            .doc-body{min-height:160px;outline:none;color:inherit}
+            .laser{position:absolute;width:12px;height:12px;background:radial-gradient(circle,#ff4b4b,#990000);border-radius:50%;box-shadow:0 0 8px rgba(255,75,75,0.9);pointer-events:none;transform:translate(-50%,-50%);display:none}
+            .win .doc p{margin:8px 0;line-height:1.5}
+            .resizer{position:absolute;width:14px;height:14px;right:2px;bottom:2px;cursor:se-resize;background:linear-gradient(45deg,#ccc,#999);border-radius:2px}
+            .taskbar{position:fixed;left:10px;right:10px;bottom:18px;height:56px;background:linear-gradient(180deg,rgba(0,0,0,0.45),rgba(0,0,0,0.55));display:flex;align-items:center;justify-content:space-between;padding:8px 14px;gap:14px;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,0.6);transition:opacity .32s ease,transform .32s ease}
+            .taskbar[aria-hidden="true"]{opacity:0;pointer-events:none;transform:translateY(10px)}
+            .taskbar .apps{display:flex;gap:8px}
+            .taskbar .app{position:relative;width:44px;height:40px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:var(--text);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .22s cubic-bezier(.2,.9,.2,1),background .18s,box-shadow .18s;padding:6px}
+            .taskbar .app:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 8px 16px rgba(0,0,0,0.35);background:rgba(255,255,255,0.06)}
+            .taskbar .app.active{background:linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03));transform:translateY(-2px) scale(1.02);box-shadow:0 10px 24px rgba(0,0,0,0.45)}
+            .taskbar .app .badge{position:absolute;top:-6px;right:-6px;background:#ff4b4b;color:#fff;padding:2px 6px;border-radius:999px;font-size:11px;box-shadow:0 4px 8px rgba(0,0,0,0.45)}
+            .win{transition:transform .28s cubic-bezier(.2,.9,.2,1),opacity .28s ease,left .28s ease,top .28s ease,width .28s ease,height .28s ease;transform-origin:center top}
+            .win.enter{transform:translateY(18px) scale(.98);opacity:0}
+            .win.visible{transform:translateY(0) scale(1);opacity:1}
+            .win.minimized{transform:translateY(14px) scale(.98);opacity:0;pointer-events:none}
+            .win.fullscreen{position:fixed!important;left:8px!important;top:8px!important;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important;border-radius:8px!important}
+            .taskbar .tray{display:flex;gap:10px;align-items:center;color:rgba(255,255,255,0.9);font-size:13px}
+            .tray-item{padding:4px 8px;background:rgba(255,255,255,0.02);border-radius:6px}
+            .group-info{position:absolute;right:20px;bottom:60px;width:260px;background:linear-gradient(180deg,#0b0b0b,#070707);color:#fff;border-radius:8px;box-shadow:0 18px 60px rgba(0,0,0,0.6);display:none}
+            .group-info[aria-hidden="false"]{display:block}
+            .group-info .gi-inner{padding:12px}
+            .group-info h3{margin:0 0 6px 0}
+            .group-info button{margin-top:8px;padding:8px 10px;border-radius:6px;border:0;background:#171717;color:#fff;cursor:pointer}
+            .win.word{background:linear-gradient(180deg,#ffffff,#fbfbfb);color:#111;border:1px solid rgba(0,0,0,0.06)}
+            .win.word .title{background:linear-gradient(180deg,#f5f6f7,#efefef);color:#111;border-bottom:1px solid rgba(0,0,0,0.06)}
+            .win.word .title .title-controls button{color:#111}
+            .win.word .ribbon{background:linear-gradient(180deg,#fafafa,#efefef);border-bottom:1px solid rgba(0,0,0,0.06)}
+            .win.word .ribbon button{background:#fff;color:#111;border:1px solid rgba(0,0,0,0.06)}
+            .win.word .content{color:#111}
+            .win.word .doc{background:linear-gradient(180deg,#fff,#fbfbfb);box-shadow:inset 0 0 0 1px rgba(0,0,0,0.03);color:#111}
+            @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+        </style>
+    </head>
+    <body>
+        <div class="screen-wrap">
+            <div class="crt" id="crt">
+                <div class="scan"></div>
+                <div class="terminal" id="terminal" aria-live="polite">
+                    <div class="lines" id="lines"></div>
+                    <div class="press-hint" id="pressHint">Press Enter to boot</div>
+                </div>
+                <div class="boot" id="bootScreen" aria-hidden="true">
+                    <div>
+                        <div class="icon">
+                            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='14' fill='%23222'/><circle cx='50' cy='42' r='20' fill='%23ffd86b'/><rect x='30' y='64' width='40' height='12' fill='%23ffd86b' rx='3'/></svg>" alt="boot icon">
+                        </div>
+                        <div class="label">temo.exe system</div>
+                        <div class="sub">Booting , be patient</div>
+                    </div>
+                    <div style="margin-top:18px">
+                        <div class="progress-track"><div id="progress" class="progress-bar"></div></div>
+                    </div>
+                </div>
+                <div class="desktop" id="desktop">
+                    <div class="widgets" id="widgets" style="position:absolute;right:18px;top:18px;display:flex;flex-direction:column;gap:12px;z-index:80">
+                        <div class="widget widget-clock" id="widgetClock" style="width:180px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.06);backdrop-filter:blur(6px);color:#fff">
+                            <div style="font-size:12px;opacity:.9">Local Time</div>
+                            <div id="wclockTime" style="font-size:20px;font-weight:700;margin-top:6px">00:00</div>
+                        </div>
+                        <div class="widget widget-weather" id="widgetWeather" style="width:180px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.06);backdrop-filter:blur(6px);color:#fff">
+                            <div style="font-size:12px;opacity:.95">Weather</div>
+                            <div id="wweather" style="font-size:14px;margin-top:6px">Egypt • 25°C • Sunny</div>
+                        </div>
+                        <div class="widget widget-note" id="widgetNote" style="width:180px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);color:#111">
+                            <div style="font-size:12px;opacity:.9">Quick Note</div>
+                            <div id="wnote" contenteditable="true" style="margin-top:6px;min-height:48px;font-size:13px;outline:none;color:#000;padding:6px;border-radius:4px">Coded by Motaem | info by yassin , Motaem , Natalia , Omar Hamza</div>
+                        </div>
+                        </div>
+                    <div class="dock" id="dock">
+                        <div class="folder" data-topic="Overview"><div class="ico"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#f5c26b" d="M3 6h6l2 2h8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path fill="#d69a3a" d="M3 6h18v2H3z" opacity="0.18"/></svg></div><div class="label">Overview</div></div>
+                        <div class="folder" data-topic="History"><div class="ico"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#f5c26b" d="M3 6h6l2 2h8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path fill="#d69a3a" d="M3 6h18v2H3z" opacity="0.18"/></svg></div><div class="label">History</div></div>
+                        <div class="folder" data-topic="Culture"><div class="ico"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#f5c26b" d="M3 6h6l2 2h8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path fill="#d69a3a" d="M3 6h18v2H3z" opacity="0.18"/></svg></div><div class="label">Culture</div></div>
+                        <div class="folder" data-topic="Legacy"><div class="ico"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#f5c26b" d="M3 6h6l2 2h8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path fill="#d69a3a" d="M3 6h18v2H3z" opacity="0.18"/></svg></div><div class="label">Legacy</div></div>
+                    </div>
+                </div>
+                <div class="taskbar" id="taskbar" aria-hidden="true">
+                    <div class="apps">
+                            <button class="app" data-app="Notes" title="Notes" aria-label="Notes">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#ffffff" opacity="0.95"/></svg>
+                            </button>
+                            <button class="app" data-app="Files" title="Files" aria-label="Files">
+                                <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h6l2 2h8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#ffffff"/></svg>
+                            </button>
+                            <button class="app" id="helpApp" title="Group Info" aria-label="Group Info">
+                                <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#ffffff" d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><path fill="#ffffff" d="M11.07 6.17c-.9.55-1.07 1.02-1.07 1.83h2c0-.28.18-.5.71-.78.5-.27.93-.49.93-1.22 0-.88-.72-1.5-1.82-1.5-1.16 0-1.6.37-1.68.87z"/></svg>
+                            </button>
+                        <button class="app" data-app="Hiest" title="Hiest" aria-label="Hiest">
+                            <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="20" height="16" rx="2" fill="#ffffff" opacity="0.06"/><text x="6" y="15" fill="#fff" font-family="monospace" font-size="8">EXE</text></svg>
+                        </button>
+                    </div>
+                    <div class="tray">
+                        <div class="tray-item" id="lang">EN</div>
+                                    <div class="tray-item" id="wifi">🔌</div>
+                                    <div class="tray-item" id="battery">🔋87%</div>
+                                    <div class="tray-item" id="clock">00:00</div>
+                                </div>
+                            </div>
+
+                            <div id="groupInfo" class="group-info" role="dialog" aria-hidden="true">
+                                <div class="gi-inner">
+                                    <h3>Group Info</h3>
+                                    <p>Members: Motaem , Yassin Sherif , Omar H , Natalia</p>
+                                    <p>Project: Ancient Rome
+                                    </p>
+                                    <button id="closeGroup">Close</button>
+                                </div>
+                            </div>
+                            <div class="brand">temo.exe software</div>
+                        </div>
+                    </div>
+
+                    <script>
+                        const linesEl = document.getElementById('lines');
+                        const bootLines = [
+                            '> mount C:\\root\\system',
+                            '> Sanity check: ERROR',
+                            '> None_of_your_buisness.exe',
+                            '> initializing_Brain()',
+                            '> System: OK',
+                            '> ENTER'
+                        ];
+
+                        bootLines.forEach(()=>{ const d=document.createElement('div'); d.className='line'; d.textContent=''; linesEl.appendChild(d); });
+
+                        let lIdx=0, cIdx=0, typingActive=true;
+                        function typeLoop(){
+                            if(lIdx >= bootLines.length){ typingActive=false; document.getElementById('pressHint').style.opacity=1; return; }
+                            const cur = bootLines[lIdx];
+                            const lineNodes = linesEl.querySelectorAll('.line');
+                            lineNodes[lIdx].textContent = cur.slice(0,cIdx) + (cIdx % 2 ? '_' : ' ');
+                            cIdx++;
+                            if(cIdx > cur.length){ lIdx++; cIdx=0; setTimeout(typeLoop, 350); return; }
+                            setTimeout(typeLoop, 40 + Math.random()*40);
+                        }
+                        typeLoop();
+                        const terminalEl = document.getElementById('terminal');
+                        terminalEl.classList.add('visible');
+
+                        window.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !typingActive){ startBoot(); } });
+
+                        let booting=false;
+                        function startBoot(){
+                            if(booting) return; booting=true;
+                            const terminal = document.getElementById('terminal'); terminal.classList.remove('visible');
+                            const boot = document.getElementById('bootScreen'); boot.classList.add('show','visible');
+                            const progress = document.getElementById('progress');
+                            let p=0;
+                            const steps = [15, 42, 65, 88, 100];
+                            let si=0;
+                            const tick = setInterval(()=>{
+                                p += Math.random()*6 + 2; if(p>steps[si]) p = steps[si];
+                                progress.style.width = p + '%';
+                                if(p >= steps[si]){ si++; if(si>=steps.length){ clearInterval(tick); setTimeout(showDesktop, 700); } }
+                            }, 180);
+                        }
+
+                        function showDesktop(){
+                            const boot = document.getElementById('bootScreen');
+                            const desk = document.getElementById('desktop');
+                            boot.classList.remove('visible');
+                            boot.classList.add('fade-out');
+                            setTimeout(()=>{
+                                boot.classList.remove('show','fade-out');
+                                desk.classList.add('show');
+                                setTimeout(()=> desk.classList.add('visible'), 30);
+                                const taskbarEl = document.getElementById('taskbar');
+                                const widgetsEl = document.getElementById('widgets');
+                                if(taskbarEl) taskbarEl.setAttribute('aria-hidden','false');
+                                if(taskbarEl) taskbarEl.style.display = 'flex';
+                                if(widgetsEl) widgetsEl.style.visibility = 'visible';
+                            }, 520);
+                        }
+            
+
+                        let zIndex = 1000;
+                        function openWindow(title){
+                            const win = document.createElement('div');
+                            win.className='win';
+                            win.style.left=(120 + (Math.random()*120))+'px';
+                            win.style.top=(80 + (Math.random()*80))+'px';
+                            win.style.zIndex = ++zIndex;
+                            win.innerHTML = `
+                                <div class="title"><div class="win-title-text">${title}</div><div class="title-controls"><button class="min-btn" title="Minimize">▁</button><button class="fs-btn" title="Fullscreen">▢</button><span style="opacity:.6;cursor:pointer" class="close">✕</span></div></div>
+                                <div class="ribbon">
+                                    <button data-cmd="bold" title="Bold"><b>B</b></button>
+                                    <button data-cmd="italic" title="Italic"><i>I</i></button>
+                                    <button data-cmd="highlight" title="Highlight">H</button>
+                                    <button data-cmd="laser" title="Laser">🔴</button>
+                                </div>
+                                <div class="content">
+                                        <div class="doc">
+                                            <div class="doc-body" contenteditable="true"><h2 style="margin:0 0 8px 0;font-family:Georgia, 'Times New Roman', Times, serif">${title}</h2><p>Example text</p></div>
+                                        </div>
+                                    </div>
+                                <div class="resizer"></div>
+                            `;
+                            document.getElementById('desktop').appendChild(win);
+
+                            const laser = document.createElement('div'); laser.className='laser'; win.appendChild(laser);
+
+                            const minBtn = win.querySelector('.min-btn');
+                            const fsBtn = win.querySelector('.fs-btn');
+                            minBtn.addEventListener('click', (e)=>{ e.stopPropagation(); win.classList.add('minimized'); win.classList.remove('visible'); });
+                            fsBtn.addEventListener('click', (e)=>{ e.stopPropagation(); const isFS = win.classList.toggle('fullscreen'); if(isFS){ win.style.left='8px'; win.style.top='8px'; win.style.width = 'calc(100% - 16px)'; win.style.height = 'calc(100% - 16px)'; } else { win.style.width='520px'; win.style.height='360px'; } });
+
+                            const titleBar = win.querySelector('.title');
+                            titleBar.addEventListener('mousedown', startDrag);
+                            function startDrag(e){ win.style.cursor='grabbing'; const sx = e.clientX, sy = e.clientY; const r = win.getBoundingClientRect();
+                                function onMove(ev){ win.style.left = (r.left + ev.clientX - sx) + 'px'; win.style.top = (r.top + ev.clientY - sy) + 'px'; }
+                                function onUp(){ window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); win.style.cursor='default'; }
+                                window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+                            }
+
+                            const res = win.querySelector('.resizer');
+                            res.addEventListener('mousedown', startResize);
+                            function startResize(e){ e.stopPropagation(); const sx = e.clientX, sy = e.clientY; const r = win.getBoundingClientRect();
+                                function onMove(ev){ const nw = Math.max(200, r.width + (ev.clientX - sx)); const nh = Math.max(120, r.height + (ev.clientY - sy)); win.style.width = nw + 'px'; win.style.height = nh + 'px'; }
+                                function onUp(){ window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); }
+                                window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+                            }
+
+                            win.addEventListener('mousedown', ()=>{ win.style.zIndex = ++zIndex; });
+
+                            const ribbon = win.querySelector('.ribbon');
+                            const docBody = win.querySelector('.doc-body');
+                            ribbon.addEventListener('click', (ev)=>{
+                                const b = ev.target.closest('button'); if(!b) return;
+                                const cmd = b.getAttribute('data-cmd');
+                                docBody.focus();
+                                if(cmd === 'bold' || cmd === 'italic'){
+                                    document.execCommand(cmd);
+                                    return;
+                                }
+                                if(cmd === 'highlight'){
+                                    try{ document.execCommand('hiliteColor', false, 'yellow'); }catch(e){ document.execCommand('backColor', false, 'yellow'); }
+                                    return;
+                                }
+                                if(cmd === 'laser'){
+                                    const on = laser.style.display !== 'block';
+                                    laser.style.display = on ? 'block' : 'none';
+                                    if(on){
+                                        function mv(ev){ const r = win.getBoundingClientRect(); laser.style.left = (ev.clientX - r.left) + 'px'; laser.style.top = (ev.clientY - r.top) + 'px'; }
+                                        win._laserMove = mv; win.addEventListener('mousemove', mv);
+                                    } else {
+                                        if(win._laserMove) win.removeEventListener('mousemove', win._laserMove);
+                                    }
+                                    return;
+                                }
+                            });
+
+                            win.querySelector('.close').addEventListener('click', ()=>win.remove());
+                            return win;
+                        }
+
+                        const windowRegistry = new Map();
+
+                        function registerWindow(appName, win){
+                            if(!windowRegistry.has(appName)) windowRegistry.set(appName, []);
+                            windowRegistry.get(appName).push(win);
+                            const btn = document.querySelector(`.taskbar .app[data-app="${appName}"]`);
+                            if(btn){
+                                let badge = btn.querySelector('.badge');
+                                const count = windowRegistry.get(appName).length;
+                                if(count > 1){ if(!badge){ badge = document.createElement('div'); badge.className='badge'; btn.appendChild(badge); } badge.textContent = count; }
+                                else if(badge){ badge.remove(); }
+                            }
+                        }
+
+                        function toggleAppWindows(appName){
+                            const arr = windowRegistry.get(appName) || [];
+                            if(arr.length === 0){
+                                if(appName === 'Notes') openAndRegister('Notes');
+                                if(appName === 'Files') openAndRegister('Files');
+                                return;
+                            }
+                            const anyVisible = arr.some(w=>!w.classList.contains('minimized'));
+                            if(anyVisible){ arr.forEach(w=>{ w.classList.add('minimized'); w.classList.remove('visible'); }); }
+                            else { const w = arr[arr.length-1]; w.classList.remove('minimized'); setTimeout(()=> w.classList.add('visible'), 20); w.style.zIndex = ++zIndex; }
+                        }
+
+                        function openAndRegister(appName){
+                            const w = openWindow(appName);
+                            w.classList.add('enter');
+                            requestAnimationFrame(()=>{ w.classList.add('visible'); w.classList.remove('enter'); });
+                            registerWindow(appName, w);
+                            try{ if(appName !== 'Hiest') w.classList.add('word'); else w.classList.remove('word'); }catch(e){}
+                            // populate app-specific example content
+                            try{
+                                const body = w.querySelector('.doc-body');
+                                if(body){
+                                    if(appName === 'Notes'){
+                                        body.innerHTML = '<h2 style="margin:0 0 8px 0">Notes</h2><p>Example text</p>';
+                                        body.contentEditable = 'true';
+                                    } else if(appName === 'Files'){
+                                        body.innerHTML = '<h2 style="margin:0 0 8px 0">Files</h2><p>Example text</p>';
+                                        body.contentEditable = 'false';
+                                    }
+                                }
+                            }catch(e){}
+                            const btn = document.querySelector(`.taskbar .app[data-app="${appName}"]`);
+                            if(btn){ btn.classList.add('active'); setTimeout(()=>btn.classList.remove('active'), 900); }
+                            return w;
+                        }
+
+                        document.querySelectorAll('.taskbar .app').forEach(btn=>{
+                            btn.addEventListener('click', ()=>{
+                                const app = btn.getAttribute('data-app') || btn.id;
+                                // special-case Group Info (helpApp)
+                                if(btn.id === 'helpApp'){
+                                    const gi = document.getElementById('groupInfo');
+                                    if(gi){ const hidden = gi.getAttribute('aria-hidden') === 'true'; gi.setAttribute('aria-hidden', hidden ? 'false' : 'true'); }
+                                    return;
+                                }
+                                toggleAppWindows(app);
+                            });
+                        });
+
+                        const originalFolderHandler = ()=>{};
+                        document.querySelectorAll('.folder').forEach(f=>{
+                            f.addEventListener('click', ()=>{
+                                const win = openAndRegister(f.dataset.topic || 'Files');
+                                if(f.dataset.topic === undefined || f.dataset.topic === 'Files'){
+                                    const body = win.querySelector('.doc-body'); if(body){ body.innerHTML = '<h2 style="margin:0 0 8px 0">Files</h2><p>Example text</p>'; body.contentEditable='false'; }
+                                }
+                            });
+                        });
+
+                (function registerHiest(){
+                const hiBtn = document.querySelector('.taskbar .app[data-app="Hiest"]');
+                if(!hiBtn) return;
+                hiBtn.addEventListener('click', ()=>{
+                    const arr = windowRegistry.get('Hiest') || [];
+                    if(arr.length){ toggleAppWindows('Hiest'); return; }
+                    const w = openAndRegister('Hiest');
+                    w.classList.add('hiest-win');
+                    const body = w.querySelector('.doc-body');
+                    if(!body) return;
+                    body.contentEditable = 'false';
+                    body.style.padding = '0';
+
+                    if(!document.getElementById('hiest-font')){
+                        const l = document.createElement('link');
+                        l.rel = 'stylesheet';
+                        l.href = 'https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600&display=swap';
+                        l.id = 'hiest-font';
+                        document.head.appendChild(l);
+                    }
+
+                    if(!document.getElementById('hiest-styles')){
+                        const s = document.createElement('style');
+                        s.id = 'hiest-styles';
+                        s.textContent = `
+            .hiest-win { --bg-color:#0c0c0e; --text-color:#e0e0e0; --red-accent:#e4001c; --blue-accent:#00bfff; --border-color:rgba(255,255,255,0.18); --font-family:'Teko',sans-serif; }
+            .hiest-win .heist-screen, .hiest-win .heist-screen * { color: #ffffff !important; }
+            .hiest-win .hiest-screen, .hiest-win .heist-screen { width:100%;height:100%;display:flex;background:#000 }
+            .hiest-win .sidebar{width:320px;padding:2rem;display:flex;flex-direction:column;border-right:1px solid var(--border-color);background:#000}
+            .hiest-win .job-info .job-title{color:rgba(255,255,255,0.5);font-size:1.1rem;margin-bottom:0.2rem}
+            .hiest-win .job-info .scenario-title{font-size:2.5rem;font-weight:500;border-bottom:2px solid var(--red-accent);padding-bottom:0.5rem;margin-bottom:1rem}
+            .hiest-win .job-info .scenario-description{font-size:1rem;line-height:1.4;color:rgba(255,255,255,0.8);margin-bottom:2rem}
+            .hiest-win .job-info .setup-description-display{font-size:1rem;line-height:1.3;color:var(--blue-accent);border-left:2px solid var(--blue-accent);padding-left:1rem;min-height:80px;margin-top:1rem}
+            .hiest-win .map{margin-top:auto;width:100%;height:200px;background-size:cover;border:1px solid var(--border-color);opacity:.9;transition:background-image .5s ease-in-out;background-color:#000}
+            .hiest-win .mission-grid{flex-grow:1;padding:1rem;display:flex;flex-direction:column;overflow-y:auto}
+            .hiest-win .setup-row{border-bottom:1px solid var(--border-color);padding:1rem 0;position:relative;display:flex;flex-direction:column}
+            .hiest-win .setup-info h3{font-size:1.2rem;margin-right:.5rem}
+            .hiest-win .preps-container{display:flex;gap:.75rem;flex-wrap:nowrap}
+            .hiest-win .prep-card{border:2px solid transparent;cursor:pointer;opacity:.9;flex:1;min-width:180px;max-width:250px;display:flex;flex-direction:column;justify-content:space-between;background-color:rgba(0,0,0,0.45);transition:.18s}
+            .hiest-win .prep-card.selected{border:2px solid var(--blue-accent);transform:scale(1.02);opacity:1;z-index:10;box-shadow:0 0 18px rgba(0,191,255,.48)}
+            .hiest-win .prep-card img{width:100%;height:90px;object-fit:cover;filter:grayscale(1) contrast(1.1) brightness(0.6);border-bottom:1px solid rgba(255,255,255,0.04);background:#000;display:block}
+            .hiest-win .prep-title{background:transparent;color:var(--text-color);padding:.3rem .5rem;font-size:.9rem;text-align:center;text-transform:uppercase;font-weight:500}
+            .hiest-win .setup-row.locked{color:rgba(255,255,255,.4);pointer-events:none;opacity:.6}
+            .hiest-win .setup-row.locked::before{content:'';position:absolute;top:50%;left:0;width:100%;height:2px;background:var(--red-accent);transform:translateY(-50%)}
+                        `;
+                        document.head.appendChild(s);
+                    }
+
+                    body.innerHTML = `
+            <div class="heist-screen">
+                <aside class="sidebar">
+                    <div class="job-info">
+                        <h2 class="job-title">Rome</h2>
+                        <h1 class="scenario-title">ROMAN EMPIRE</h1>
+                        <p class="scenario-description"> a major civilization that started as a small settlement in Italy around 753 BC and grew into a vast empire that dominated the Mediterranean and parts of Europe.</p>
+                        <p class="setup-description-display"></p>
+                    </div>
+                    <div class="map"></div>
+                </aside>
+                <main class="mission-grid">
+                    <div class="setup-row" data-description="In modern historiography, ancient Rome is the Roman civilisation from the founding of the Italian city of Rome in the 8th century BC to the collapse of the Western Roman Empire in the 5th century AD." data-map-src="image.png">
+                        <div class="setup-info"><h3>ROME'S Culture</h3></div>
+                        <div class="preps-container">
+                            <div class="prep-card selected" tabindex="0" data-row="0" data-col="0"><img src="https://i.imgur.com/FwFqJ1b.png"><div class="prep-title">ROME</div></div>
+                            <div class="prep-card" tabindex="0" data-row="0" data-col="1"><img src="https://i.imgur.com/FwFqJ1b.png"><div class="prep-title">MAP</div></div>
+                        </div>
+                    </div>
+                    <div class="setup-row" data-description="
+Ancient Roman culture, heavily influenced by Greece and the Etruscans, blended practicality and grandeur to create lasting innovations in architecture." data-map-src="https://i.imgur.com/5u0w3P4.png">
+                        <div class="setup-info"><h3>WHAT NOW??</h3></div>
+                        <div class="preps-container">
+                            <div class="prep-card" tabindex="0" data-row="1" data-col="0"><img src="https://i.imgur.com/0i1c6uC.png"><div class="prep-title">ROME</div></div>
+                            <div class="prep-card" tabindex="0" data-row="1" data-col="1"><img src="https://i.imgur.com/i9R3n2G.png"><div class="prep-title">IDOLIZED CHARACTER</div></div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+                    `;
+
+                    body.style.height = '100%';
+                    body.style.background = '#000';
+                    body.style.color = 'var(--text)';
+                    body.style.fontFamily = "Segoe UI, Roboto, Arial, sans-serif";
+
+                    const widgetsEl = document.getElementById('widgets');
+                    if(widgetsEl) widgetsEl.style.visibility = 'hidden';
+                    const taskbarEl = document.querySelector('.taskbar');
+                    if(taskbarEl) taskbarEl.style.display = 'none';
+
+                    (function initHiestScoped(){
+                        const prepCards = Array.from(body.querySelectorAll('.prep-card:not(.setup-row.locked .prep-card)'));
+                        const setupDescriptionDisplay = body.querySelector('.setup-description-display');
+                        const mapElement = body.querySelector('.map');
+                        let selectedIndex = prepCards.findIndex(c=>c.classList.contains('selected'));
+                        if(selectedIndex === -1 && prepCards.length){ selectedIndex = 0; prepCards[0].classList.add('selected'); }
+
+                        const updateSelection = (newIndex)=>{
+                            if(newIndex>=0 && newIndex<prepCards.length){
+                                if(selectedIndex !== -1) prepCards[selectedIndex].classList.remove('selected');
+                                selectedIndex = newIndex;
+                                const sel = prepCards[selectedIndex];
+                                sel.classList.add('selected');
+                                const row = sel.closest('.setup-row');
+                                setupDescriptionDisplay.textContent = row?.dataset.description || '';
+                                mapElement.style.backgroundImage = row?.dataset.mapSrc ? `url('${row.dataset.mapSrc}')` : 'none';
+                            }
+                        };
+
+                        updateSelection(selectedIndex);
+                        prepCards.forEach((c,i)=>c.addEventListener('click', ()=>updateSelection(i)));
+                    })();
+
+                    // cleanup function for hiest so styles only affect this window
+                    function cleanupHiest(){
+                        const s = document.getElementById('hiest-styles'); if(s) s.remove();
+                        const widgetsEl = document.getElementById('widgets'); if(widgetsEl) widgetsEl.style.visibility = 'visible';
+                        const taskbarEl = document.querySelector('.taskbar'); if(taskbarEl) taskbarEl.style.display = 'flex';
+                        const arr = windowRegistry.get('Hiest') || [];
+                        const idx = arr.indexOf(w); if(idx !== -1) arr.splice(idx,1);
+                        const btn = document.querySelector('.taskbar .app[data-app="Hiest"]');
+                        if(btn){ let badge = btn.querySelector('.badge'); if(arr.length > 1){ if(!badge){ badge = document.createElement('div'); badge.className='badge'; btn.appendChild(badge); } badge.textContent = arr.length; } else if(badge){ badge.remove(); } }
+                    }
+
+                    const closeBtn = w.querySelector('.close');
+                    if(closeBtn){
+                        closeBtn.onclick = function(){ cleanupHiest(); w.remove(); };
+                    }
+
+                    const desktopEl = document.getElementById('desktop');
+                    const mo = new MutationObserver((muts)=>{
+                        muts.forEach(m=>{
+                            m.removedNodes.forEach(node=>{ if(node === w){ cleanupHiest(); mo.disconnect(); } });
+                        });
+                    });
+                    if(desktopEl) mo.observe(desktopEl, { childList: true });
+                });
+                })();
+
+                (function startWidgetClock(){
+                    function pad(n){ return n < 10 ? '0' + n : '' + n; }
+                    function update(){
+                        try{
+                            const d = new Date();
+                            const hh = pad(d.getHours());
+                            const mm = pad(d.getMinutes());
+                            const time = hh + ':' + mm;
+                            const wEl = document.getElementById('wclockTime');
+                            const tray = document.getElementById('clock');
+                            if(wEl) wEl.textContent = time;
+                            if(tray) tray.textContent = time;
+                        }catch(e){}
+                    }
+                    update();
+                    setInterval(update, 1000);
+                })();
+
+                (function ensureWidgetsWhenNoWindows(){
+                    const desktop = document.getElementById('desktop');
+                    const widgetsEl = document.getElementById('widgets');
+                    const taskbarEl = document.querySelector('.taskbar');
+                    if(!desktop) return;
+                    const checkAndShow = ()=>{
+                        const wins = desktop.querySelectorAll('.win');
+                        if(wins.length === 0){ if(widgetsEl) widgetsEl.style.visibility = 'visible'; if(taskbarEl) taskbarEl.style.display = 'flex'; }
+                    };
+                    const mo = new MutationObserver((muts)=>{ checkAndShow(); });
+                    mo.observe(desktop, { childList: true });
+                    checkAndShow();
+                })();
+
+                        // wire Group Info close button
+                        (function wireGroupClose(){
+                            const closeBtn = document.getElementById('closeGroup');
+                            const gi = document.getElementById('groupInfo');
+                            if(closeBtn && gi){ closeBtn.addEventListener('click', ()=>{ gi.setAttribute('aria-hidden','true'); }); }
+                        })();
+            
+             </script>
+                </body>
+            </html>
+    })();
+           
+ </script>
+    </body>
+</html>
